@@ -48,6 +48,10 @@ function savid --description "Save an HLS stream, name it nicely, and tag metada
         echo "  Pass the value via -c/--cookie or the DLCOOKIE environment variable."
         echo "  The env var is handy when downloading multiple episodes from the same"
         echo "  site so you don't have to repeat the cookie each time."
+        echo
+        echo "See also:"
+        echo "  savid-retag — re-tag existing MP4 files from savid-style filenames."
+        echo "  Run 'savid-retag --help' for details."
         return 0
     end
 
