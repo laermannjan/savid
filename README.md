@@ -54,13 +54,13 @@ The output filename is built from the metadata you provide:
 
 | Provided | Filename |
 |---|---|
-| All fields | `Show - S2026E03 - Artist - Title.mkv` |
-| No artist | `Show - S2026E03 - Title.mkv` |
-| Show + year | `Show - S2026 - Title.mkv` |
-| Show + episode | `Show - E03 - Title.mkv` |
-| Show only | `Show - Title.mkv` |
-| Year only (no show) | `2026 - Title.mkv` |
-| Title only | `Title.mkv` |
+| All fields | `Show - S2026E03 - Artist - Title.mp4` |
+| No artist | `Show - S2026E03 - Title.mp4` |
+| Show + year | `Show - S2026 - Title.mp4` |
+| Show + episode | `Show - E03 - Title.mp4` |
+| Show only | `Show - Title.mp4` |
+| Year only (no show) | `2026 - Title.mp4` |
+| Title only | `Title.mp4` |
 
 ### Finding the `.m3u8` URL
 

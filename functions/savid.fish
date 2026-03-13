@@ -83,7 +83,7 @@ function savid --description "Save an HLS stream, name it nicely, and tag metada
     end
 
     # --- Build filename ---
-    # Pattern: [Show - ][S{year}][E{episode}][ - ][Artist - ]Title.mkv
+    # Pattern: [Show - ][S{year}][E{episode}][ - ][Artist - ]Title.mp4
     # Show/year/episode tag only appears when show or year is present.
     # Episode alone (no show, no year) goes to exif only.
 
@@ -114,7 +114,7 @@ function savid --description "Save an HLS stream, name it nicely, and tag metada
 
     set -a parts (_savid_sanitize "$_flag_title")
 
-    set -l filename (string join " - " $parts).mkv
+    set -l filename (string join " - " $parts).mp4
 
     echo
     echo "Downloading → $filename"
@@ -124,7 +124,7 @@ function savid --description "Save an HLS stream, name it nicely, and tag metada
     set -l yt_args \
         --no-warnings \
         -o "$filename" \
-        --merge-output-format mkv
+        --merge-output-format mp4
 
     if set -q _flag_referer
         set -a yt_args --referer "$_flag_referer"
@@ -155,7 +155,7 @@ function savid --description "Save an HLS stream, name it nicely, and tag metada
             set -a exif_args -Artist="$_flag_artist"
         end
         if set -q _flag_show
-            set -a exif_args -Album="$_flag_show" -Show="$_flag_show"
+            set -a exif_args -Album="$_flag_show"
         end
         if set -q _flag_year
             set -a exif_args -Year="$_flag_year"
