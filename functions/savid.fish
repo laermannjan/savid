@@ -1,6 +1,4 @@
 function savid --description "Save an HLS stream, name it nicely, and tag metadata"
-    # Requires: yt-dlp, exiftool (libimage-exiftool-perl)
-
     argparse 'r/referer=' 'c/cookie=' 's/show=' 'y/year=' 'e/episode=' 'a/artist=' 't/title=' 'f/force' 'h/help' -- $argv
     or return 1
 
@@ -67,19 +65,18 @@ function savid --description "Save an HLS stream, name it nicely, and tag metada
         return 1
     end
 
+    # --- Check for yt-dlp ---
+    if not command -q yt-dlp
+        echo "Error: yt-dlp is required but not found." >&2
+        return 1
+    end
+
     # --- Resolve cookie: flag takes precedence over env var ---
     set -l cookie
     if set -q _flag_cookie
         set cookie "$_flag_cookie"
     else if set -q DLCOOKIE; and test -n "$DLCOOKIE"
         set cookie "$DLCOOKIE"
-    end
-
-    # --- Sanitize a string for use in filenames ---
-    function _savid_sanitize
-        string replace -ra '[<>:"/\\|?*\x00-\x1f]' '' -- $argv[1] \
-        | string replace -ra '\s+' ' ' \
-        | string trim
     end
 
     # --- Build filename ---
@@ -138,7 +135,7 @@ function savid --description "Save an HLS stream, name it nicely, and tag metada
         set -a yt_args --no-download-archive --force-overwrites
     end
 
-    yt-dlp $yt_args "$url"
+    yt-dlp $yt_args -- "$url"
 
     if test $status -ne 0
         echo "Error: yt-dlp download failed." >&2
@@ -159,22 +156,23 @@ function savid --description "Save an HLS stream, name it nicely, and tag metada
         end
         if set -q _flag_year
             set -a exif_args -Year="$_flag_year"
+            set -a exif_args -TVSeason="$_flag_year"
         end
         if set -q _flag_episode
             set -a exif_args -TVEpisode=(string pad -w 2 --char 0 "$_flag_episode")
         end
-        if set -q _flag_year
-            set -a exif_args -TVSeason="$_flag_year"
-        end
 
         exiftool $exif_args "$filename"
 
-        echo
-        echo "Metadata written with exiftool."
+        if test $status -ne 0
+            echo "Warning: exiftool tagging failed." >&2
+        else
+            echo
+            echo "Metadata written with exiftool."
+        end
     else
         echo
         echo "Note: exiftool not found — metadata not written."
-        echo "Install with: sudo apt install libimage-exiftool-perl"
     end
 
     echo
