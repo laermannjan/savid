@@ -6,4 +6,5 @@ complete --command savid --short-option y --long-option year     --require-param
 complete --command savid --short-option e --long-option episode  --require-parameter --description "Episode number"
 complete --command savid --short-option a --long-option artist   --require-parameter --description "Artist name"
 complete --command savid --short-option f --long-option force    --description "Ignore yt-dlp cache (re-download)"
+complete --command savid --short-option T --long-option no-artist-title --description "Don't prefix title tag with artist"
 complete --command savid --short-option h --long-option help     --description "Show help"

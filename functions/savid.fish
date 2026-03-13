@@ -1,5 +1,5 @@
 function savid --description "Save an HLS stream, name it nicely, and tag metadata"
-    argparse 'r/referer=' 'c/cookie=' 's/show=' 'y/year=' 'e/episode=' 'a/artist=' 't/title=' 'f/force' 'h/help' -- $argv
+    argparse 'r/referer=' 'c/cookie=' 's/show=' 'y/year=' 'e/episode=' 'a/artist=' 't/title=' 'f/force' 'T/no-artist-title' 'h/help' -- $argv
     or return 1
 
     if set -q _flag_help
@@ -20,6 +20,7 @@ function savid --description "Save an HLS stream, name it nicely, and tag metada
         echo "  -e, --episode   Episode number"
         echo "  -a, --artist    Artist name"
         echo "  -f, --force     Ignore yt-dlp download cache (re-download)"
+        echo "  -T, --no-artist-title  Don't prefix title tag with artist name"
         echo "  -h, --help      Show this help"
         echo
         echo "Required: URL (positional), --title. All others are optional."
@@ -146,7 +147,11 @@ function savid --description "Save an HLS stream, name it nicely, and tag metada
     if command -q exiftool
         set -l exif_args -overwrite_original
 
-        set -a exif_args -Title="$_flag_title"
+        if set -q _flag_artist; and not set -q _flag_no_artist_title
+            set -a exif_args -Title="$_flag_artist: $_flag_title"
+        else
+            set -a exif_args -Title="$_flag_title"
+        end
 
         if set -q _flag_artist
             set -a exif_args -Artist="$_flag_artist"

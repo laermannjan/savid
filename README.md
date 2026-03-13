@@ -35,6 +35,7 @@ savid [OPTIONS] URL
 | `-e`, `--episode` | Episode number |
 | `-a`, `--artist` | Artist name |
 | `-f`, `--force` | Ignore yt-dlp download cache (re-download) |
+| `-T`, `--no-artist-title` | Don't prefix title tag with artist name |
 | `-h`, `--help` | Show help |
 
 ### Examples
@@ -61,6 +62,25 @@ The output filename is built from the metadata you provide:
 | Show only | `Show - Title.mp4` |
 | Year only (no show) | `2026 - Title.mp4` |
 | Title only | `Title.mp4` |
+
+### Metadata title
+
+When an artist is provided, the exiftool `Title` tag is written as `Artist: Title` by default. Use `--no-artist-title` to write only the title.
+
+## savid-retag
+
+Re-tag existing MP4 files in a directory by parsing metadata from savid-style filenames.
+
+```
+savid-retag [OPTIONS] [DIRECTORY]
+```
+
+Expects filenames matching `Show - S{year}E{episode} - Artist - Title.mp4`. If no directory is given, the current directory is used.
+
+| Flag | Description |
+|---|---|
+| `-T`, `--no-artist-title` | Don't prefix title tag with artist name |
+| `-h`, `--help` | Show help |
 
 ### Finding the `.m3u8` URL
 

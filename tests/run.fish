@@ -31,6 +31,7 @@ end
 set -l repo_root (status dirname)/..
 source $repo_root/functions/_savid_sanitize.fish
 source $repo_root/functions/savid.fish
+source $repo_root/functions/savid-retag.fish
 
 # Create mock executables so `command -q` checks pass
 set -g mock_bin (mktemp -d)
@@ -175,6 +176,133 @@ if contains -- "--force-overwrites" $captured_yt_args; and contains -- "--no-dow
 else
     fail "force flags passed"
 end
+
+# ============================================================
+echo "# savid - exiftool title with artist"
+# ============================================================
+
+set -g captured_exif_args
+savid 'http://example.com/test.m3u8' --title 'My Episode' --artist 'John Doe' >/dev/null 2>&1
+if contains -- "-Title=John Doe: My Episode" $captured_exif_args
+    pass "title tag includes artist prefix by default"
+else
+    fail "title tag includes artist prefix by default" "-Title=John Doe: My Episode" "(not found in: $captured_exif_args)"
+end
+
+set -g captured_exif_args
+savid 'http://example.com/test.m3u8' --title 'My Episode' --artist 'John Doe' --no-artist-title >/dev/null 2>&1
+if contains -- "-Title=My Episode" $captured_exif_args
+    pass "title tag is plain with --no-artist-title"
+else
+    fail "title tag is plain with --no-artist-title" "-Title=My Episode" "(not found in: $captured_exif_args)"
+end
+
+set -g captured_exif_args
+savid 'http://example.com/test.m3u8' --title 'My Episode' >/dev/null 2>&1
+if contains -- "-Title=My Episode" $captured_exif_args
+    pass "title tag is plain when no artist given"
+else
+    fail "title tag is plain when no artist given" "-Title=My Episode" "(not found in: $captured_exif_args)"
+end
+
+# ============================================================
+echo "# savid-retag - filename parsing and tagging"
+# ============================================================
+
+# Set up a temp directory with test mp4 files
+set -l retag_dir (mktemp -d)
+touch "$retag_dir/Cool Show - S2026E03 - John Doe - My Episode.mp4"
+touch "$retag_dir/Cool Show - S2025E12 - Jane Smith - Another Episode.mp4"
+touch "$retag_dir/Cool Show - S2024E01 - Bob - Title - With Dashes.mp4"
+
+set -g captured_exif_args
+set -g retag_exif_calls
+function exiftool
+    set -g captured_exif_args $argv
+    set -g retag_exif_calls (math $retag_exif_calls + 1)
+    return 0
+end
+
+set -g retag_exif_calls 0
+savid-retag "$retag_dir" >/dev/null 2>&1
+assert_equal 3 $retag_exif_calls "processes all mp4 files"
+
+# Test specific field parsing on the last file processed (alphabetical order)
+# Last file: "Cool Show - S2026E03 - John Doe - My Episode.mp4"
+if contains -- "-TVShow=Cool Show" $captured_exif_args
+    pass "parses show name"
+else
+    fail "parses show name" "-TVShow=Cool Show" "(not found in: $captured_exif_args)"
+end
+
+if contains -- "-Year=2026" $captured_exif_args
+    pass "parses year"
+else
+    fail "parses year" "-Year=2026" "(not found in: $captured_exif_args)"
+end
+
+if contains -- "-TVSeason=2026" $captured_exif_args
+    pass "parses season"
+else
+    fail "parses season" "-TVSeason=2026" "(not found in: $captured_exif_args)"
+end
+
+if contains -- "-TVEpisode=03" $captured_exif_args
+    pass "parses episode"
+else
+    fail "parses episode" "-TVEpisode=03" "(not found in: $captured_exif_args)"
+end
+
+if contains -- "-Artist=John Doe" $captured_exif_args
+    pass "parses artist"
+else
+    fail "parses artist" "-Artist=John Doe" "(not found in: $captured_exif_args)"
+end
+
+if contains -- "-Title=John Doe: My Episode" $captured_exif_args
+    pass "retag title includes artist prefix by default"
+else
+    fail "retag title includes artist prefix by default" "-Title=John Doe: My Episode" "(not found in: $captured_exif_args)"
+end
+
+# Test --no-artist-title flag
+set -g captured_exif_args
+set -g retag_exif_calls 0
+savid-retag --no-artist-title "$retag_dir" >/dev/null 2>&1
+# Check last file again
+if contains -- "-Title=My Episode" $captured_exif_args
+    pass "retag --no-artist-title uses plain title"
+else
+    fail "retag --no-artist-title uses plain title" "-Title=My Episode" "(not found in: $captured_exif_args)"
+end
+
+# Test title with dashes
+set -g captured_exif_args
+set -g retag_exif_calls 0
+# Process only the dashes file
+set -l dashes_dir (mktemp -d)
+touch "$dashes_dir/Cool Show - S2024E01 - Bob - Title - With Dashes.mp4"
+savid-retag "$dashes_dir" >/dev/null 2>&1
+if contains -- "-Title=Bob: Title - With Dashes" $captured_exif_args
+    pass "title with dashes preserved"
+else
+    fail "title with dashes preserved" "-Title=Bob: Title - With Dashes" "(not found in: $captured_exif_args)"
+end
+
+# Test skipping bad filenames
+set -l bad_dir (mktemp -d)
+touch "$bad_dir/just-a-file.mp4"
+set -g retag_exif_calls 0
+savid-retag "$bad_dir" >/dev/null 2>&1
+assert_equal 0 $retag_exif_calls "skips files with unexpected format"
+
+# Test empty directory
+set -l empty_dir (mktemp -d)
+set -g retag_exif_calls 0
+savid-retag "$empty_dir" >/dev/null 2>&1
+assert_equal 0 $retag_exif_calls "handles empty directory"
+
+rm -rf $retag_dir $dashes_dir $bad_dir $empty_dir
 
 # ============================================================
 # Cleanup
