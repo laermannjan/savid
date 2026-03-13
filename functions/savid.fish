@@ -155,13 +155,16 @@ function savid --description "Save an HLS stream, name it nicely, and tag metada
             set -a exif_args -Artist="$_flag_artist"
         end
         if set -q _flag_show
-            set -a exif_args -Album="$_flag_show"
+            set -a exif_args -TVShow="$_flag_show"
         end
         if set -q _flag_year
             set -a exif_args -Year="$_flag_year"
         end
         if set -q _flag_episode
-            set -a exif_args -TrackNumber=(string pad -w 2 --char 0 "$_flag_episode")
+            set -a exif_args -TVEpisode=(string pad -w 2 --char 0 "$_flag_episode")
+        end
+        if set -q _flag_year
+            set -a exif_args -TVSeason="$_flag_year"
         end
 
         exiftool $exif_args "$filename"
