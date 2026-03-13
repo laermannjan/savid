@@ -10,13 +10,15 @@ function savid-retag --description "Re-tag MP4 files in a directory using metada
         echo
         echo "and writes matching metadata tags via exiftool."
         echo
-        echo "Usage: savid-retag [OPTIONS] [DIRECTORY]"
+        echo "Usage: savid-retag [OPTIONS] FILE..."
         echo
         echo "Options:"
         echo "  -T, --no-artist-title  Don't prefix title tag with artist name"
         echo "  -h, --help             Show this help"
         echo
-        echo "If no directory is given, the current directory is used."
+        echo "Examples:"
+        echo "  savid-retag /path/to/videos/*.mp4"
+        echo "  savid-retag 'Cool Show - S2026E03 - John Doe - My Episode.mp4'"
         return 0
     end
 
@@ -25,14 +27,16 @@ function savid-retag --description "Re-tag MP4 files in a directory using metada
         return 1
     end
 
-    set -l dir .
-    if test (count $argv) -ge 1
-        set dir $argv[1]
+    if test (count $argv) -eq 0
+        echo "Error: no files specified." >&2
+        echo "Run with --help for usage." >&2
+        return 1
     end
 
     set -l count 0
+    set -l exif_args
 
-    for file in $dir/*.mp4
+    for file in $argv
         # glob returns the pattern literally when nothing matches
         if not test -f "$file"
             continue
@@ -65,7 +69,12 @@ function savid-retag --description "Re-tag MP4 files in a directory using metada
             continue
         end
 
-        set -l exif_args -overwrite_original
+        # Separate batched commands with -execute
+        if test $count -gt 0
+            set -a exif_args -execute
+        end
+
+        set -a exif_args -overwrite_original
 
         if not set -q _flag_no_artist_title
             set -a exif_args -Title="$artist: $title"
@@ -78,15 +87,21 @@ function savid-retag --description "Re-tag MP4 files in a directory using metada
         set -a exif_args -Year="$year"
         set -a exif_args -TVSeason="$year"
         set -a exif_args -TVEpisode="$episode"
+        set -a exif_args "$file"
 
         echo "Tagging: "(path basename "$file")
-        exiftool $exif_args "$file"
+        set count (math $count + 1)
+    end
 
-        if test $status -ne 0
-            echo "Warning: exiftool tagging failed for "(path basename "$file") >&2
-        else
-            set count (math $count + 1)
-        end
+    if test $count -eq 0
+        echo "No files to tag."
+        return 0
+    end
+
+    exiftool $exif_args
+
+    if test $status -ne 0
+        echo "Warning: exiftool tagging failed." >&2
     end
 
     echo

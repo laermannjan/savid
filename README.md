@@ -72,10 +72,10 @@ When an artist is provided, the exiftool `Title` tag is written as `Artist: Titl
 Re-tag existing MP4 files in a directory by parsing metadata from savid-style filenames.
 
 ```
-savid-retag [OPTIONS] [DIRECTORY]
+savid-retag [OPTIONS] FILE...
 ```
 
-Expects filenames matching `Show - S{year}E{episode} - Artist - Title.mp4`. If no directory is given, the current directory is used.
+Expects filenames matching `Show - S{year}E{episode} - Artist - Title.mp4`.
 
 | Flag | Description |
 |---|---|

@@ -224,11 +224,10 @@ function exiftool
 end
 
 set -g retag_exif_calls 0
-savid-retag "$retag_dir" >/dev/null 2>&1
-assert_equal 3 $retag_exif_calls "processes all mp4 files"
+savid-retag $retag_dir/*.mp4 >/dev/null 2>&1
+assert_equal 1 $retag_exif_calls "calls exiftool once for all files"
 
-# Test specific field parsing on the last file processed (alphabetical order)
-# Last file: "Cool Show - S2026E03 - John Doe - My Episode.mp4"
+# All three files' args are in a single captured_exif_args (batched with -execute)
 if contains -- "-TVShow=Cool Show" $captured_exif_args
     pass "parses show name"
 else
@@ -265,11 +264,19 @@ else
     fail "retag title includes artist prefix by default" "-Title=John Doe: My Episode" "(not found in: $captured_exif_args)"
 end
 
+# Verify -execute separators are used for batching
+set -l exec_count 0
+for arg in $captured_exif_args
+    if test "$arg" = -execute
+        set exec_count (math $exec_count + 1)
+    end
+end
+assert_equal 2 $exec_count "uses -execute separators between files"
+
 # Test --no-artist-title flag
 set -g captured_exif_args
 set -g retag_exif_calls 0
-savid-retag --no-artist-title "$retag_dir" >/dev/null 2>&1
-# Check last file again
+savid-retag --no-artist-title $retag_dir/*.mp4 >/dev/null 2>&1
 if contains -- "-Title=My Episode" $captured_exif_args
     pass "retag --no-artist-title uses plain title"
 else
@@ -282,7 +289,7 @@ set -g retag_exif_calls 0
 # Process only the dashes file
 set -l dashes_dir (mktemp -d)
 touch "$dashes_dir/Cool Show - S2024E01 - Bob - Title - With Dashes.mp4"
-savid-retag "$dashes_dir" >/dev/null 2>&1
+savid-retag "$dashes_dir/Cool Show - S2024E01 - Bob - Title - With Dashes.mp4" >/dev/null 2>&1
 if contains -- "-Title=Bob: Title - With Dashes" $captured_exif_args
     pass "title with dashes preserved"
 else
@@ -293,16 +300,16 @@ end
 set -l bad_dir (mktemp -d)
 touch "$bad_dir/just-a-file.mp4"
 set -g retag_exif_calls 0
-savid-retag "$bad_dir" >/dev/null 2>&1
+savid-retag "$bad_dir/just-a-file.mp4" >/dev/null 2>&1
 assert_equal 0 $retag_exif_calls "skips files with unexpected format"
 
-# Test empty directory
-set -l empty_dir (mktemp -d)
+# Test no arguments
 set -g retag_exif_calls 0
-savid-retag "$empty_dir" >/dev/null 2>&1
-assert_equal 0 $retag_exif_calls "handles empty directory"
+set -l output (savid-retag 2>&1)
+set -l st $status
+assert_equal 1 $st "no arguments returns error"
 
-rm -rf $retag_dir $dashes_dir $bad_dir $empty_dir
+rm -rf $retag_dir $dashes_dir $bad_dir
 
 # ============================================================
 # Cleanup
