@@ -9,7 +9,7 @@ Downloads a video from an `.m3u8` playlist URL using [yt-dlp](https://github.com
 With [Fisher](https://github.com/jorgebucaran/fisher):
 
 ```
-fisher install username/savid
+fisher install laermannjan/savid
 ```
 
 ## Dependencies
